@@ -539,7 +539,6 @@
     "use strict";
 
     var STORAGE_TODOS = "tia_pepi_todos_es_v2";
-    var STORAGE_NOTES = "tia_pepi_gratitude_es_v1";
     var GRATITUDE_API_URL = "https://script.google.com/macros/s/AKfycbzSR_AXhpb5nEqljcczJha0_wTK5FSPpH01Td4lJ81zKMjJjeYrUK4VpkwS3CUtPi0/exec";
 
     var DEFAULT_TODOS = [
@@ -550,11 +549,6 @@
       { id: "t5", text: "Almuerzo festivo al estilo del sur de Italia rodeada de familia y cariño", done: false },
       { id: "t6", text: "Poner música italiana, bailar y tomar muchas fotos inolvidables", done: false },
       { id: "t7", text: "Servirse otra copa de champagne y una segunda rebanada de torta", done: false }
-    ];
-
-    var DEFAULT_NOTES = [
-      { id: "g1", text: "Agradecidos por otro año radiante lleno de risas, cariño y momentos inolvidables junto a la Tía Pepi — La Wichi.", author: "Deseo de cumpleaños", createdAt: "Nota inicial" },
-      { id: "g2", text: "Gracias por la alegría, la generosidad y las historias que regalas en cada mesa que compartimos.", author: "Deseo de cumpleaños", createdAt: "Nota inicial" }
     ];
 
     function safeRead(key, fallback) {
@@ -1223,7 +1217,7 @@
     renderTodos();
 
     /* ---------------- GRATITUD COMPARTIDA (GOOGLE SHEET) ---------------- */
-    var notes = safeRead(STORAGE_NOTES, DEFAULT_NOTES.map(function (n) { return Object.assign({}, n); }));
+    var notes = [];
     var gratitudeForm = document.getElementById("gratitude-form"), gratitudeMessage = document.getElementById("gratitude-message"), gratitudeAuthor = document.getElementById("gratitude-author");
     var gratitudeError = document.getElementById("gratitude-error"), gratitudeSubmitBtn = document.getElementById("gratitude-submit-btn"), gratitudeRefreshBtn = document.getElementById("gratitude-refresh-btn"), gratitudeNotesEl = document.getElementById("gratitude-notes");
 
@@ -1255,8 +1249,8 @@
         .then(function (res) { return res.json(); })
         .then(function (data) {
           if (data && Array.isArray(data.notes)) {
-            notes = data.notes.length > 0 ? data.notes : DEFAULT_NOTES.map(function (n) { return Object.assign({}, n); });
-            safeWrite(STORAGE_NOTES, notes); renderNotes(false);
+            notes = data.notes;
+            renderNotes(false);
             if (showFeedback) showToast("Notas actualizadas.");
           } else { renderNotes(false); }
         })
@@ -1280,8 +1274,7 @@
         .then(function (data) {
           if (data && data.ok === false) throw new Error(data.error || "Error");
           var saved = (data && data.note) ? data.note : { id: "g-" + Date.now(), text: text, author: author, createdAt: stamp };
-          notes = notes.filter(function (n) { return n.createdAt !== "Nota inicial"; });
-          notes.unshift(saved); safeWrite(STORAGE_NOTES, notes);
+          notes.unshift(saved);
           gratitudeMessage.value = ""; gratitudeAuthor.value = "";
           renderNotes(false); showToast("¡Nota guardada para la Tía Pepi!");
         })
