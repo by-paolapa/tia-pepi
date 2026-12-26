@@ -168,47 +168,6 @@
     background-size: 44px 22px;
   }
 
-  .festa-pills {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 4px;
-  }
-
-  .festa-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 7px 14px;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    border: 1px solid var(--border);
-    background: var(--lemon-soft);
-    color: var(--fg);
-  }
-
-  .festa-pill.pill-abruzzo {
-    background: var(--cherry-soft);
-    color: var(--cherry);
-    border-color: rgba(214, 40, 69, 0.25);
-  }
-
-  .festa-pill.pill-champagne {
-    background: var(--gold-soft);
-    color: var(--gold);
-    border-color: rgba(217, 146, 22, 0.30);
-  }
-
-  .festa-pill.pill-torta {
-    background: var(--pistachio-soft);
-    color: var(--pistachio);
-    border-color: rgba(42, 133, 78, 0.28);
-  }
-
   body::before {
     content: "";
     position: fixed;
@@ -1066,22 +1025,15 @@
 
       <div class="cake-stage">
         <div class="cake-canvas-wrap">
-          <canvas id="cake-canvas" width="920" height="520" role="img" aria-label="Mesa festiva del sur de Italia con una torta italiana gigante de tres pisos con nueve velas encendidas, una jarra tradicional de arrosticini de Abruzzo con romero y limón a la izquierda, y una cubitera con botella de champagne y dos copas burbujeantes a la derecha. Haz clic en el botón o toca cualquier vela para soplarla."></canvas>
-        </div>
-
-        <div class="festa-pills" aria-label="Especialidades de la mesa de cumpleaños">
-          <span class="festa-pill pill-abruzzo">Arrosticini d’Abruzzo</span>
-          <span class="festa-pill pill-torta">Torta Italiana Gigante</span>
-          <span class="festa-pill pill-champagne">Champagne &amp; Brindis</span>
+          <canvas id="cake-canvas" width="920" height="520" role="img" aria-label="Mesa festiva interactiva del sur de Italia con una torta italiana gigante de tres pisos con nueve velas encendidas, arrosticini de Abruzzo a la izquierda y champagne con dos copas burbujeantes a la derecha. Toca cualquier comida, bebida o vela para interactuar."></canvas>
         </div>
 
         <div class="cake-controls">
           <button type="button" id="blow-btn" class="btn-primary">Soplar las velas</button>
-          <button type="button" id="sound-btn" class="btn-secondary" aria-pressed="true">Melodía: Activada</button>
         </div>
 
         <div id="cake-status" class="cake-status" aria-live="polite">
-          Presiona el botón para soplar las nueve velas a la vez, o toca cualquier vela en la torta.
+          Toca las velas, los arrosticini de Abruzzo o el champagne para celebrar.
         </div>
       </div>
     </div>
@@ -1270,14 +1222,8 @@
       });
     });
 
-    /* ---------------- WEB AUDIO BIRTHDAY CHIME ---------------- */
+    /* ---------------- EFECTOS DE SONIDO FESTIVOS (WEB AUDIO) ---------------- */
     var soundEnabled = true;
-    var soundBtn = document.getElementById("sound-btn");
-    soundBtn.addEventListener("click", function () {
-      soundEnabled = !soundEnabled;
-      soundBtn.textContent = soundEnabled ? "Melodía: Activada" : "Melodía: Desactivada";
-      soundBtn.setAttribute("aria-pressed", String(soundEnabled));
-    });
 
     function playCelebrationChime() {
       if (!soundEnabled) return;
@@ -1285,7 +1231,6 @@
         var AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         var ctx = new AudioCtx();
-        // Cheerful "Happy Birthday" opening phrase notes (C4, C4, D4, C4, F4, E4)
         var melody = [
           { f: 523.25, t: 0.0, d: 0.18 },
           { f: 523.25, t: 0.2, d: 0.14 },
@@ -1343,6 +1288,75 @@
       }
     }
 
+    function playChampagnePopSound() {
+      if (!soundEnabled) return;
+      try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        var ctx = new AudioCtx();
+        var now = ctx.currentTime;
+
+        // Cork pop pitch sweep
+        var pop = ctx.createOscillator();
+        var popGain = ctx.createGain();
+        pop.type = "sine";
+        pop.frequency.setValueAtTime(190, now);
+        pop.frequency.exponentialRampToValueAtTime(760, now + 0.065);
+        popGain.gain.setValueAtTime(0.24, now);
+        popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        pop.connect(popGain);
+        popGain.connect(ctx.destination);
+        pop.start(now);
+        pop.stop(now + 0.1);
+
+        // Crystal glasses clink
+        [2420, 3180].forEach(function (freq, i) {
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + 0.12 + i * 0.03);
+          g.gain.setValueAtTime(0.07, now + 0.12 + i * 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + 0.12 + i * 0.03);
+          osc.stop(now + 0.58);
+        });
+      } catch (err) {
+        /* ignore */
+      }
+    }
+
+    function playSizzleSound() {
+      if (!soundEnabled) return;
+      try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        var ctx = new AudioCtx();
+        var bufferSize = Math.floor(ctx.sampleRate * 0.34);
+        var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        var data = buffer.getChannelData(0);
+        for (var i = 0; i < bufferSize; i++) {
+          var env = Math.sin((i / bufferSize) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+        var noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        var filter = ctx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = 2600;
+        var gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.09, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.33);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (err) {
+        /* ignore */
+      }
+    }
+
     /* ---------------- MESA FESTIVA DEL SUR DE ITALIA (TORTA + ARROSTICINI + CHAMPAGNE) ---------------- */
     var canvas = document.getElementById("cake-canvas");
     var ctx = canvas.getContext("2d");
@@ -1387,8 +1401,115 @@
     var smokeParticles = [];
     var confettiParticles = [];
     var champagneBubbles = [];
+    var sizzleSparks = [];
+    var floatingLabels = [];
+    var corkParticle = null;
+    var arrosticiniAnim = 0;
+    var champagneAnim = 0;
+    var cakeBounceAnim = 0;
+    var hoverZone = null;
+    var arrosticiniCount = 0;
+    var toastCount = 0;
     var gustWave = 0;
     var blowingSequence = false;
+
+    var ARROSTICINI_PHRASES = [
+      "¡Buonissimi!",
+      "¡Directo de Abruzzo!",
+      "¡A las brasas!",
+      "¡Qué delicia!"
+    ];
+    var CHAMPAGNE_PHRASES = [
+      "¡Cin cin, La Wichi!",
+      "¡Salud, Tía Pepi!",
+      "¡Brindemos!",
+      "¡Auguri!"
+    ];
+
+    function spawnFloatingLabel(x, y, text, color) {
+      floatingLabels.push({
+        x: x,
+        y: y,
+        text: text,
+        color: color,
+        vy: -1.15,
+        alpha: 1
+      });
+    }
+
+    function spawnSizzleBurst() {
+      for (var i = 0; i < 22; i++) {
+        var ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+        var spd = 1.6 + Math.random() * 3.4;
+        sizzleSparks.push({
+          x: 126 + (Math.random() - 0.5) * 66,
+          y: 280 + (Math.random() - 0.5) * 48,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 0.4,
+          r: 2 + Math.random() * 3,
+          color: i % 3 === 0 ? "#FFD147" : (i % 3 === 1 ? "#FF7A2F" : "#FFF3D1"),
+          alpha: 0.95
+        });
+      }
+      for (var j = 0; j < 6; j++) {
+        smokeParticles.push({
+          x: 126 + (Math.random() - 0.5) * 46,
+          y: 256 - Math.random() * 16,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: -0.9 - Math.random() * 0.8,
+          r: 5 + Math.random() * 5,
+          alpha: 0.46
+        });
+      }
+    }
+
+    function triggerArrosticini() {
+      arrosticiniAnim = 1;
+      arrosticiniCount += 1;
+      playSizzleSound();
+      spawnSizzleBurst();
+      var phrase = ARROSTICINI_PHRASES[(arrosticiniCount - 1) % ARROSTICINI_PHRASES.length];
+      spawnFloatingLabel(126, 206, phrase, "#D62845");
+      cakeStatus.innerHTML = "<strong>" + phrase + "</strong> — Arrosticini de Abruzzo recién salidos de las brasas (" + arrosticiniCount + (arrosticiniCount === 1 ? " bocado" : " bocados") + ").";
+    }
+
+    function triggerChampagne() {
+      champagneAnim = 1;
+      toastCount += 1;
+      playChampagnePopSound();
+      spawnChampagneBurst();
+      corkParticle = {
+        x: 706,
+        y: 262,
+        vx: -2.2 - Math.random() * 1.4,
+        vy: -7.8 - Math.random() * 1.5,
+        rot: -0.3,
+        vrot: -0.24,
+        alpha: 1
+      };
+      var phrase = CHAMPAGNE_PHRASES[(toastCount - 1) % CHAMPAGNE_PHRASES.length];
+      spawnFloatingLabel(788, 214, phrase, "#D4931E");
+      cakeStatus.innerHTML = "<strong>" + phrase + "</strong> — ¡Champagne descorchado y copas arriba por la Tía Pepi! (" + toastCount + " brindis)";
+    }
+
+    function triggerCakeSparkle(cx, cy) {
+      cakeBounceAnim = 1;
+      var colors = ["#D62845", "#FFD147", "#2A854E", "#1546A6", "#FFF3D1"];
+      for (var i = 0; i < 18; i++) {
+        var ang = Math.random() * Math.PI * 2;
+        var spd = 1.8 + Math.random() * 3.2;
+        sizzleSparks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.2,
+          r: 2.5 + Math.random() * 2.8,
+          color: colors[i % colors.length],
+          alpha: 0.95
+        });
+      }
+      spawnFloatingLabel(cx, cy - 18, "¡Deliciosa!", "#1546A6");
+    }
 
     function spawnSmoke(x, y) {
       for (var i = 0; i < 8; i++) {
@@ -1451,7 +1572,7 @@
     function updateCakeUI() {
       var litCount = candles.filter(function (c) { return c.lit; }).length;
       if (litCount === 0) {
-        blowBtn.textContent = "Volver a encender las velas";
+        blowBtn.textContent = "Encender velas";
         cakeStatus.innerHTML =
           "<strong>" + activeLangWish + "</strong><br>" +
           "¡Feliz Cumpleaños! · Buon Compleanno! · Happy Birthday! · Joyeux Anniversaire !";
@@ -1459,7 +1580,7 @@
         blowBtn.textContent = "Soplar las velas";
         cakeStatus.textContent =
           litCount === candles.length
-            ? "Presiona el botón para soplar las nueve velas a la vez, o toca cualquier vela en la torta."
+            ? "Toca las velas, los arrosticini de Abruzzo o el champagne para celebrar."
             : litCount === 1
               ? "Queda 1 vela encendida — ¡sóplala!"
               : "Quedan " + litCount + " velas encendidas — ¡sigue soplando!";
@@ -1512,10 +1633,37 @@
 
     blowBtn.addEventListener("click", blowAllCandles);
 
-    canvas.addEventListener("click", function (ev) {
+    function getCanvasCoords(ev) {
       var rect = canvas.getBoundingClientRect();
-      var cx = ((ev.clientX - rect.left) / rect.width) * W;
-      var cy = ((ev.clientY - rect.top) / rect.height) * H;
+      return {
+        x: ((ev.clientX - rect.left) / rect.width) * W,
+        y: ((ev.clientY - rect.top) / rect.height) * H
+      };
+    }
+
+    canvas.addEventListener("mousemove", function (ev) {
+      var pt = getCanvasCoords(ev);
+      if (pt.x >= 24 && pt.x <= 236 && pt.y >= 200 && pt.y <= 470) {
+        hoverZone = "arrosticini";
+      } else if (pt.x >= 664 && pt.x <= 890 && pt.y >= 205 && pt.y <= 470) {
+        hoverZone = "champagne";
+      } else if (pt.x >= 250 && pt.x <= 665 && pt.y >= 80 && pt.y <= 465) {
+        hoverZone = "cake";
+      } else {
+        hoverZone = null;
+      }
+    });
+
+    canvas.addEventListener("mouseleave", function () {
+      hoverZone = null;
+    });
+
+    canvas.addEventListener("click", function (ev) {
+      var pt = getCanvasCoords(ev);
+      var cx = pt.x;
+      var cy = pt.y;
+
+      // 1. Check individual candles first
       var hit = null;
       var minDist = 34;
       candles.forEach(function (c) {
@@ -1538,9 +1686,28 @@
         } else {
           updateCakeUI();
         }
+        return;
       } else if (hit && !hit.lit) {
         hit.lit = true;
         updateCakeUI();
+        return;
+      }
+
+      // 2. Check Arrosticini d'Abruzzo (left side)
+      if (cx >= 24 && cx <= 236 && cy >= 200 && cy <= 470) {
+        triggerArrosticini();
+        return;
+      }
+
+      // 3. Check Champagne & flutes (right side)
+      if (cx >= 664 && cx <= 890 && cy >= 205 && cy <= 470) {
+        triggerChampagne();
+        return;
+      }
+
+      // 4. Check Giant Italian Cake body
+      if (cx >= 250 && cx <= 665 && cy >= 150 && cy <= 465) {
+        triggerCakeSparkle(cx, cy);
       }
     });
 
@@ -1938,6 +2105,19 @@
 
     function drawArrosticiniAbruzzo(cx, baseY, time) {
       ctx.save();
+      var bounce = reducedMotion ? 0 : Math.sin(arrosticiniAnim * Math.PI * 3) * arrosticiniAnim * 7;
+      var tilt = reducedMotion ? 0 : Math.sin(arrosticiniAnim * Math.PI * 4) * arrosticiniAnim * 0.06;
+
+      // Interactive hover / tap warm spotlight
+      if (hoverZone === "arrosticini" || arrosticiniAnim > 0.05) {
+        var glow = ctx.createRadialGradient(cx, baseY - 90, 12, cx, baseY - 90, 118);
+        glow.addColorStop(0, "rgba(255, 168, 56, " + (0.28 + arrosticiniAnim * 0.25).toFixed(2) + ")");
+        glow.addColorStop(1, "rgba(255, 168, 56, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, baseY - 90, 118, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Rustic olive-wood board shadow & platter
       ctx.fillStyle = "rgba(20, 36, 71, 0.16)";
@@ -1953,6 +2133,10 @@
       ctx.beginPath();
       ctx.ellipse(cx, baseY + 6, 88, 15, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.translate(cx, baseY);
+      ctx.rotate(tilt);
+      ctx.translate(-cx, -baseY - Math.abs(bounce));
 
       // Warm savory steam wisps rising gently from hot arrosticini
       if (!reducedMotion) {
@@ -1974,7 +2158,8 @@
       var angles = [-0.40, -0.27, -0.14, 0, 0.14, 0.27, 0.40];
       angles.forEach(function (ang, idx) {
         ctx.save();
-        ctx.translate(cx, baseY - 82);
+        var lift = (idx === 3 && !reducedMotion) ? -Math.sin(arrosticiniAnim * Math.PI) * 26 : 0;
+        ctx.translate(cx, baseY - 82 + lift);
         ctx.rotate(ang);
 
         // Wooden bamboo skewer stick
@@ -2101,6 +2286,18 @@
 
     function drawChampagneStation(cx, baseY, time) {
       ctx.save();
+      var clink = reducedMotion ? 0 : Math.sin(champagneAnim * Math.PI);
+
+      // Interactive hover / toast golden spotlight
+      if (hoverZone === "champagne" || champagneAnim > 0.05) {
+        var cGlow = ctx.createRadialGradient(cx + 18, baseY - 88, 12, cx + 18, baseY - 88, 124);
+        cGlow.addColorStop(0, "rgba(255, 215, 80, " + (0.28 + champagneAnim * 0.28).toFixed(2) + ")");
+        cGlow.addColorStop(1, "rgba(255, 215, 80, 0)");
+        ctx.fillStyle = cGlow;
+        ctx.beginPath();
+        ctx.arc(cx + 18, baseY - 88, 124, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Table shadow
       ctx.fillStyle = "rgba(20, 36, 71, 0.16)";
@@ -2110,8 +2307,8 @@
 
       // Chilled Champagne bottle tilted inside ice bucket
       ctx.save();
-      ctx.translate(cx - 26, baseY - 62);
-      ctx.rotate(-0.26);
+      ctx.translate(cx - 26, baseY - 62 - clink * 8);
+      ctx.rotate(-0.26 - clink * 0.08);
 
       // Emerald glass bottle body
       var botGrad = ctx.createLinearGradient(-22, 0, 22, 0);
@@ -2219,10 +2416,10 @@
       ctx.arc(cx + 13, bTop + 28, 8, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Two tall crystal Champagne flutes with live rising golden bubbles
+      // Two tall crystal Champagne flutes with live rising golden bubbles (clink inward on tap!)
       var flutes = [
-        { x: cx + 42, y: baseY + 6, tilt: -0.05 },
-        { x: cx + 88, y: baseY + 6, tilt: 0.05 }
+        { x: cx + 42 + clink * 7, y: baseY + 6 - clink * 12, tilt: -0.05 + clink * 0.18 },
+        { x: cx + 88 - clink * 7, y: baseY + 6 - clink * 12, tilt: 0.05 - clink * 0.18 }
       ];
       flutes.forEach(function (fl, fi) {
         ctx.save();
@@ -2296,6 +2493,25 @@
         ctx.restore();
       });
 
+      // Gleaming star spark between clinking champagne flutes!
+      if (clink > 0.2) {
+        var sx = cx + 65;
+        var sy = baseY - 120;
+        var sr = 12 * clink;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.strokeStyle = "rgba(255, 232, 118, " + clink.toFixed(2) + ")";
+        ctx.lineWidth = 2.4;
+        for (var k = 0; k < 4; k++) {
+          var a = (k * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * -sr, Math.sin(a) * -sr);
+          ctx.lineTo(Math.cos(a) * sr, Math.sin(a) * sr);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       ctx.restore();
     }
 
@@ -2332,6 +2548,13 @@
       drawChampagneStation(760, 444, time);
 
       // Center: Giant 3-Tier Italian Birthday Cake on Majolica Pedestal
+      ctx.save();
+      if (cakeBounceAnim > 0 && !reducedMotion) {
+        var cbScale = 1 + Math.sin(cakeBounceAnim * Math.PI * 2) * cakeBounceAnim * 0.025;
+        ctx.translate(CAKE_CX, 426);
+        ctx.scale(cbScale, 2 - cbScale);
+        ctx.translate(-CAKE_CX, -426);
+      }
       drawPedestal(CAKE_CX, 426);
 
       // Tier 1 (Bottom Giant Tier)
@@ -2388,10 +2611,56 @@
       candles.forEach(function (c) {
         drawCandle(c, time);
       });
+      ctx.restore();
 
-      // Decay gust animation
-      if (gustWave > 0) {
-        gustWave = Math.max(0, gustWave - 0.035);
+      // Decay interactive animations
+      if (gustWave > 0) gustWave = Math.max(0, gustWave - 0.035);
+      if (arrosticiniAnim > 0) arrosticiniAnim = Math.max(0, arrosticiniAnim - 0.026);
+      if (champagneAnim > 0) champagneAnim = Math.max(0, champagneAnim - 0.024);
+      if (cakeBounceAnim > 0) cakeBounceAnim = Math.max(0, cakeBounceAnim - 0.04);
+
+      // Flying popped Champagne cork
+      if (corkParticle) {
+        corkParticle.x += corkParticle.vx;
+        corkParticle.y += corkParticle.vy;
+        corkParticle.vy += 0.24;
+        corkParticle.rot += corkParticle.vrot;
+        if (corkParticle.y > H - 60) corkParticle.alpha -= 0.06;
+        if (corkParticle.alpha <= 0 || corkParticle.y > H + 20) {
+          corkParticle = null;
+        } else {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, corkParticle.alpha);
+          ctx.translate(corkParticle.x, corkParticle.y);
+          ctx.rotate(corkParticle.rot);
+          drawRoundedRect(-7, -10, 14, 20, 4);
+          ctx.fillStyle = "#C9935B";
+          ctx.fill();
+          ctx.strokeStyle = "#8C5B2B";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Sizzle & berry sparkle particles
+      for (var sk = sizzleSparks.length - 1; sk >= 0; sk--) {
+        var spk = sizzleSparks[sk];
+        spk.x += spk.vx;
+        spk.y += spk.vy;
+        spk.vy += 0.08;
+        spk.alpha -= 0.024;
+        if (spk.alpha <= 0) {
+          sizzleSparks.splice(sk, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, spk.alpha);
+        ctx.fillStyle = spk.color;
+        ctx.beginPath();
+        ctx.arc(spk.x, spk.y, spk.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
       // Smoke particles
@@ -2450,6 +2719,28 @@
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+
+      // Floating celebratory labels above tapped food & drinks
+      for (var fli = floatingLabels.length - 1; fli >= 0; fli--) {
+        var fl = floatingLabels[fli];
+        fl.y += fl.vy;
+        fl.alpha -= 0.014;
+        if (fl.alpha <= 0) {
+          floatingLabels.splice(fli, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, fl.alpha);
+        ctx.font = "italic 700 22px 'Bodoni Moda', Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = dark ? "rgba(14, 24, 51, 0.85)" : "rgba(255, 255, 255, 0.92)";
+        ctx.strokeText(fl.text, fl.x, fl.y);
+        ctx.fillStyle = fl.color;
+        ctx.fillText(fl.text, fl.x, fl.y);
         ctx.restore();
       }
 
@@ -2551,7 +2842,7 @@
 
     renderTodos();
 
-    /* ---------------- SECCIÓN DE GRATITUD (CON SOPORTE GOOGLE SHEET COMPARTIDO) ---------------- */
+    /* ---------------- SECCIÓN DE GRATITUD (GOOGLE SHEET COMPARTIDO) ---------------- */
     var GRATITUDE_API_URL = "https://script.google.com/macros/s/AKfycbx_0XcSxNQTv5GJQTOprQTprzhUYmw_tp9UigVuiXyj7RY1CbX2QJxUrZBpaIxmCC9f/exec";
 
     var notes = safeRead(STORAGE_NOTES, DEFAULT_NOTES.map(function (n) { return Object.assign({}, n); }));
